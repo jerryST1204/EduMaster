@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
 import './index.css';
 
+const API_URL = 'http://localhost:3000';
+
 function App() {
   const [courses, setCourses] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -20,8 +23,9 @@ function App() {
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
 
-  // Review state
+  // Review & Instructor state
   const [activeCourseReviews, setActiveCourseReviews] = useState(null);
+  const [activeInstructor, setActiveInstructor] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
 
@@ -34,8 +38,8 @@ function App() {
     try {
       setLoading(true);
       const [coursesRes, catRes] = await Promise.all([
-        fetch('https://edumaster-8csd.onrender.com/api/courses'),
-        fetch('https://edumaster-8csd.onrender.com/api/categories')
+        fetch(`${API_URL}/api/courses`),
+        fetch(`${API_URL}/api/categories`)
       ]);
       const coursesData = await coursesRes.json();
       const catData = await catRes.json();
@@ -51,7 +55,7 @@ function App() {
   const fetchMyCourses = async () => {
     if(!user) return;
     try {
-      const res = await fetch(`https://edumaster-8csd.onrender.com/api/my-courses/${user._id}`);
+      const res = await fetch(`${API_URL}/api/my-courses/${user._id}`);
       const data = await res.json();
       setMyCourses(data);
     } catch (err) {
@@ -75,7 +79,7 @@ function App() {
       const endpoint = isRegisterMode ? '/api/register' : '/api/login';
       const bodyData = isRegisterMode ? { name, email, password } : { email, password };
       
-      const res = await fetch(`https://edumaster-8csd.onrender.com${endpoint}`, {
+      const res = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bodyData)
@@ -120,7 +124,7 @@ function App() {
 
   const handleCheckout = async () => {
     try {
-      const res = await fetch('https://edumaster-8csd.onrender.com/api/checkout', {
+      const res = await fetch(`${API_URL}/api/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: user._id, course_ids: cart.map(c => c._id) })
@@ -138,7 +142,7 @@ function App() {
 
   const openReviews = async (course) => {
     setActiveCourseReviews(course);
-    const res = await fetch(`https://edumaster-8csd.onrender.com/api/reviews/${course._id}`);
+    const res = await fetch(`${API_URL}/api/reviews/${course._id}`);
     const data = await res.json();
     setReviews(data);
   };
@@ -147,7 +151,7 @@ function App() {
     e.preventDefault();
     if(!user) return setShowLogin(true);
     try {
-      const res = await fetch('https://edumaster-8csd.onrender.com/api/reviews', {
+      const res = await fetch(`${API_URL}/api/reviews`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -180,13 +184,24 @@ function App() {
     renderedCourses = myCourses; // purchased courses
   }
 
+  if (searchQuery.trim() !== '') {
+    renderedCourses = renderedCourses.filter(c => 
+      c.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }
+
   return (
     <>
       <nav className="navbar">
         <div className="logo" onClick={() => setViewMode('all')}>EduMaster</div>
         
         <div className="search-bar">
-          <input type="text" placeholder="Tìm kiếm khóa học bạn muốn..." />
+          <input 
+            type="text" 
+            placeholder="Tìm kiếm khóa học bạn muốn..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
         
         <div className="user-actions">
@@ -263,8 +278,17 @@ function App() {
                     
                     <h2 className="course-title" onClick={() => openReviews(course)}>{course.title}</h2>
                     
-                    <div className="course-instructor">
-                      👨‍🏫 Giảng viên: <strong>{course.instructor_id ? course.instructor_id.name : 'Ẩn danh'}</strong>
+                    <div 
+                      className="course-instructor" 
+                      onClick={(e) => { e.stopPropagation(); setActiveInstructor(course.instructor_id); }}
+                      style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', padding: '0.2rem 0' }}
+                    >
+                      {course.instructor_id?.avatar ? (
+                        <img src={course.instructor_id.avatar} alt="Avatar" style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }} />
+                      ) : (
+                        <span>👨‍🏫</span>
+                      )}
+                      <span>Giảng viên: <strong style={{color: 'var(--primary)', textDecoration: 'underline'}}>{course.instructor_id ? course.instructor_id.name : 'Ẩn danh'}</strong></span>
                     </div>
 
                     <div className="course-rating" onClick={() => openReviews(course)}>
@@ -306,7 +330,7 @@ function App() {
       {/* Slide-over UI cho Việc xem khóa học (Học Nhúng Lessons) */}
       {activeLessonCourse && (
         <>
-          <div className="modal-overlay" onClick={() => setActiveLessonCourse(null)} style={{backdropFilter: 'blur(5px)', zIndex: 150}}></div>
+          <div className="modal-overlay" onMouseDown={(e) => { if(e.target === e.currentTarget) setActiveLessonCourse(null); }} style={{backdropFilter: 'blur(5px)', zIndex: 150}}></div>
           <div className="slide-over" style={{width: '600px', maxWidth: '100vw'}}>
             <div className="slide-over-header">
               <h2>Đang học: {activeLessonCourse.title}</h2>
@@ -338,7 +362,7 @@ function App() {
       {/* Cart Slide-over */}
       {showCart && (
         <>
-          <div className="modal-overlay" onClick={() => setShowCart(false)} style={{backdropFilter: 'none', background: 'rgba(0,0,0,0.4)', zIndex: 150}}></div>
+          <div className="modal-overlay" onMouseDown={(e) => { if(e.target === e.currentTarget) setShowCart(false); }} style={{backdropFilter: 'none', background: 'rgba(0,0,0,0.4)', zIndex: 150}}></div>
           <div className="slide-over">
             <div className="slide-over-header">
               <h2>🛒 Giỏ hàng của bạn</h2>
@@ -375,7 +399,7 @@ function App() {
       {/* Review Slide-over */}
       {activeCourseReviews && (
          <>
-         <div className="modal-overlay" onClick={() => setActiveCourseReviews(null)} style={{backdropFilter: 'none', background: 'rgba(0,0,0,0.4)', zIndex: 150}}></div>
+         <div className="modal-overlay" onMouseDown={(e) => { if(e.target === e.currentTarget) setActiveCourseReviews(null); }} style={{backdropFilter: 'none', background: 'rgba(0,0,0,0.4)', zIndex: 150}}></div>
          <div className="slide-over">
            <div className="slide-over-header">
              <h2>Đánh giá Khóa học</h2>
@@ -423,10 +447,50 @@ function App() {
        </>
       )}
 
+      {/* Instructor Slide-over */}
+      {activeInstructor && (
+        <>
+          <div className="modal-overlay" onMouseDown={(e) => { if(e.target === e.currentTarget) setActiveInstructor(null); }} style={{backdropFilter: 'none', background: 'rgba(0,0,0,0.4)', zIndex: 150}}></div>
+          <div className="slide-over">
+            <div className="slide-over-header">
+              <h2>Thông tin Giảng viên</h2>
+              <button className="close-slide" onClick={() => setActiveInstructor(null)}>&times;</button>
+            </div>
+            
+            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+              <img src={activeInstructor.avatar || `https://ui-avatars.com/api/?name=${activeInstructor.name}&background=random`} alt={activeInstructor.name} style={{ width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--accent)' }} />
+              <h3 style={{ marginTop: '1rem', fontSize: '1.5rem', color: 'white' }}>{activeInstructor.name}</h3>
+              <p style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{activeInstructor.expertise || 'Giảng viên cấp cao'}</p>
+            </div>
+            
+            <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'space-around', background: 'var(--surface)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ display: 'block', fontSize: '1.5rem', fontWeight: 'bold', color: '#fbbf24' }}>{activeInstructor.rating || 5.0} ⭐</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Đánh giá trung bình</span>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <span style={{ display: 'block', fontSize: '1.5rem', fontWeight: 'bold', color: 'white' }}>{(activeInstructor.students_count || 0).toLocaleString()}</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Học viên</span>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '2rem' }}>
+              <h4 style={{ color: '#a5b4fc', marginBottom: '0.5rem' }}>Giới thiệu đôi nét:</h4>
+              <p style={{ color: 'var(--text-muted)', lineHeight: '1.6', fontSize: '0.95rem' }}>{activeInstructor.bio || 'Giảng viên chưa cập nhật thông tin giới thiệu.'}</p>
+            </div>
+            
+            <div style={{ marginTop: '2rem' }}>
+              <h4 style={{ color: '#a5b4fc', marginBottom: '0.5rem' }}>Thông tin liên hệ:</h4>
+              <p style={{ color: 'var(--text-muted)' }}>📧 Email: {activeInstructor.email || 'Ẩn'}</p>
+            </div>
+          </div>
+        </>
+      )}
+
       {/* Login / Register Modal Overlay */}
       {showLogin && (
-        <div className="modal-overlay" onClick={() => setShowLogin(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onMouseDown={(e) => { if(e.target === e.currentTarget) setShowLogin(false); }}>
+          <div className="modal" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
             <button className="close-modal" onClick={() => setShowLogin(false)}>&times;</button>
             <h2>EduMaster</h2>
             <p>{isRegisterMode ? 'Đăng ký tài khoản Học viên mới' : 'Đăng nhập để xem khóa học'}</p>

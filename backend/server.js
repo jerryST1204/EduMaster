@@ -8,6 +8,7 @@ require('./models/User');
 require('./models/Category');
 require('./models/Course');
 require('./models/Review');
+require('./models/Instructor');
 
 const app = express();
 app.use(express.json());
@@ -62,10 +63,10 @@ app.get('/api/courses', async (req, res) => {
     const Course = mongoose.model('Course');
     const Review = mongoose.model('Review');
     
-    let courses = await Course.find()
-      .populate('category_id', 'name slug')
-      .populate('instructor_id', 'name email')
-      .lean();
+      let courses = await Course.find()
+        .populate('category_id', 'name slug')
+        .populate('instructor_id', 'name email avatar bio expertise rating students_count')
+        .lean();
       
     // Fetch average review for courses
     for (let course of courses) {
@@ -105,9 +106,9 @@ app.post('/api/reviews', async (req, res) => {
     const Review = mongoose.model('Review');
     const { course_id, user_id, rating, comment } = req.body;
     
-    // Check if user already reviewed
-    const existing = await Review.findOne({ course_id, user_id });
-    if(existing) return res.status(400).json({ error: 'Bạn đã đánh giá khóa học này rồi!' });
+    // Allow users to submit multiple reviews
+    // const existing = await Review.findOne({ course_id, user_id });
+    // if(existing) return res.status(400).json({ error: 'Bạn đã đánh giá khóa học này rồi!' });
 
     const review = await Review.create({ course_id, user_id, rating, comment });
     await review.populate('user_id', 'name');
@@ -138,7 +139,7 @@ app.get('/api/my-courses/:userId', async (req, res) => {
     const Course = mongoose.model('Course'); // Make sure Course is registered
     const user = await User.findById(req.params.userId).populate({
       path: 'purchased_courses',
-      populate: { path: 'instructor_id', select: 'name' }
+      populate: { path: 'instructor_id', select: 'name email avatar bio expertise rating students_count' }
     });
     res.json(user.purchased_courses || []);
   } catch(err) {

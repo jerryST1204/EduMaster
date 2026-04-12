@@ -11,7 +11,7 @@ const courseSchema = new mongoose.Schema({
   title: { type: String, required: true },
   price: { type: Number, required: true },
   category_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
-  instructor_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  instructor_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Instructor', required: true },
   status: { type: String, enum: ['draft', 'published'], default: 'draft' },
   lessons: [lessonSchema],
   created_at: { type: Date, default: Date.now }
