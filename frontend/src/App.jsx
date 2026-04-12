@@ -34,8 +34,8 @@ function App() {
     try {
       setLoading(true);
       const [coursesRes, catRes] = await Promise.all([
-        fetch('http://localhost:5000/api/courses'),
-        fetch('http://localhost:5000/api/categories')
+        fetch('https://edumaster-8csd.onrender.com/api/courses'),
+        fetch('https://edumaster-8csd.onrender.com/api/categories')
       ]);
       const coursesData = await coursesRes.json();
       const catData = await catRes.json();
@@ -51,7 +51,7 @@ function App() {
   const fetchMyCourses = async () => {
     if(!user) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/my-courses/${user._id}`);
+      const res = await fetch(`https://edumaster-8csd.onrender.com/api/my-courses/${user._id}`);
       const data = await res.json();
       setMyCourses(data);
     } catch (err) {
@@ -75,7 +75,7 @@ function App() {
       const endpoint = isRegisterMode ? '/api/register' : '/api/login';
       const bodyData = isRegisterMode ? { name, email, password } : { email, password };
       
-      const res = await fetch(`http://localhost:5000${endpoint}`, {
+      const res = await fetch(`https://edumaster-8csd.onrender.com${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bodyData)
@@ -120,7 +120,7 @@ function App() {
 
   const handleCheckout = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/checkout', {
+      const res = await fetch('https://edumaster-8csd.onrender.com/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: user._id, course_ids: cart.map(c => c._id) })
@@ -138,7 +138,7 @@ function App() {
 
   const openReviews = async (course) => {
     setActiveCourseReviews(course);
-    const res = await fetch(`http://localhost:5000/api/reviews/${course._id}`);
+    const res = await fetch(`https://edumaster-8csd.onrender.com/api/reviews/${course._id}`);
     const data = await res.json();
     setReviews(data);
   };
@@ -147,7 +147,7 @@ function App() {
     e.preventDefault();
     if(!user) return setShowLogin(true);
     try {
-      const res = await fetch('http://localhost:5000/api/reviews', {
+      const res = await fetch('https://edumaster-8csd.onrender.com/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
