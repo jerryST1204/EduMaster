@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import './index.css';
 
-const API_URL = 'https://edumaster-wgt1.onrender.com';
+const API_URL = 'https://edumaster-oqy4.onrender.com';
 
 function App() {
   const [courses, setCourses] = useState([]);
